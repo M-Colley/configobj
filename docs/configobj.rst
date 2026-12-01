@@ -735,6 +735,12 @@ the filesystem if you passed it in as a filename).
 If the ConfigObj does not have a filename attribute pointing to a file, then a ``ReloadError`` 
 will be raised.
 
+``reload`` only re-parses the configuration file and configspec. It does not
+re-run ``validate``. Any conversions or coercions performed by validation
+(such as ``integer``, ``float``, default values, or ``force_list``) are reset
+to the raw parsed values and require calling ``validate`` again after
+``reload``.
+
 
 reset
 ~~~~~

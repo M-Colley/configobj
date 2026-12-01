@@ -2356,9 +2356,13 @@ class ConfigObj(Section):
     def reload(self):
         """
         Reload a ConfigObj from file.
-        
+
         This method raises a ``ReloadError`` if the ConfigObj doesn't have
         a filename attribute pointing to a file.
+
+        ``reload`` only re-parses the configuration file and configspec; it
+        does not re-run ``validate``. Call ``validate`` again after ``reload``
+        to re-apply validation conversions such as ``force_list`` or defaults.
         """
         if not isinstance(self.filename, str):
             raise ReloadError()
