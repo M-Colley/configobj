@@ -195,10 +195,31 @@ _builder = Builder()
 def unrepr(s):
     if not s:
         return s
-    
+
     # this is supposed to be safe
     import ast
-    return ast.literal_eval(s)
+
+    try:
+        return ast.literal_eval(s)
+    except ValueError:
+        if not isinstance(s, str):
+            raise
+
+        class _SpecialFloatTransformer(ast.NodeTransformer):
+            _special_floats = {
+                'nan': float('nan'),
+                'inf': float('inf'),
+            }
+
+            def visit_Name(self, node):
+                val = self._special_floats.get(node.id)
+                if val is not None:
+                    return ast.copy_location(ast.Constant(value=val), node)
+                return node
+
+        tree = ast.parse(s.lstrip(' \t'), mode='eval')
+        tree = _SpecialFloatTransformer().visit(tree)
+        return ast.literal_eval(tree)
 
 
 class ConfigObjError(SyntaxError):

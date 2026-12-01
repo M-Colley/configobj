@@ -613,6 +613,25 @@ class TestUnrepr(object):
             'key4': [1, 2, 3, 'a mixed list#']
         }
 
+    def test_nan_and_inf(self, tmp_path):
+        # issue #94
+        import math
+
+        cfg_path = tmp_path / 'nan_test.ini'
+        cfg = ConfigObj(str(cfg_path), unrepr=True)
+        cfg['var1'] = float('nan')
+        cfg['var2'] = float('inf')
+        cfg['var3'] = float('-inf')
+        cfg['nested'] = [float('nan'), float('inf'), float('-inf')]
+        cfg.write()
+
+        reloaded = ConfigObj(str(cfg_path), unrepr=True)
+        assert math.isnan(reloaded['var1'])
+        assert reloaded['var2'] == float('inf')
+        assert reloaded['var3'] == float('-inf')
+        assert math.isnan(reloaded['nested'][0])
+        assert reloaded['nested'][1:] == [float('inf'), float('-inf')]
+
 
 class TestValueErrors(object):
     def test_bool(self, empty_cfg):
