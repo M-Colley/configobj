@@ -1709,6 +1709,18 @@ configspec values then you must also pass in ``_inspec=True``.
                            list_values=False, _inspec=True)
     config = ConfigObj(filename, configspec=configspec)
 
+.. warning::
+
+    Inline comments on configspec check lines are not supported by default.
+    When ``ConfigObj`` loads a ``configspec`` from a filename or list of lines,
+    it passes ``_inspec=True`` so that ``#`` characters inside default or option
+    values are preserved. Any ``# ...`` text at the end of a check line (for
+    example, ``key = float # inline comment``) becomes part of the check string
+    and causes validation to fail with ``VdtUnknownCheckError``. Place comments
+    on separate lines above the key, or pass a manually constructed ``ConfigObj``
+    configspec without ``_inspec=True`` if your configspec values contain no
+    literal ``#`` characters.
+
 .. _validate.py documentation: :ref:`validate_doc`
 
 
@@ -2342,13 +2354,22 @@ ISSUES
 
     Please file any bug reports at the `Github Page`_
 
-There is currently no way to specify the encoding of a configspec file.
+To specify the encoding of a configspec file, create the configspec as a
+``ConfigObj`` instance with ``encoding`` (along with ``list_values=False`` and
+``_inspec=True``) and pass that instance as ``configspec``.
 
 As a consequence of the changes to configspec handling in version 4.6.0, when
 you create a ConfigObj instance and provide a configspec, the configspec
 attribute is only set on the ConfigObj instance - it isn't set on the sections until you validate. You also can't set the configspec attribute to be a dictionary. This wasn't documented but did work previously.
 
-In order to fix the problem with hashes in configspecs I had to turn off the parsing of inline comments in configspecs. This will only affect you if you are using ``copy=True`` when validating and expecting inline comments to be copied from the configspec into the ConfigObj instance (all other comments will be copied as usual).
+Because inline comment parsing is disabled when loading configspecs with
+``_inspec=True`` (so that hashes inside configspec values work), inline
+comments on configspec check lines are treated as part of the check string and
+cause ``VdtUnknownCheckError`` during validation. Inline comments are also not
+copied when validating with ``copy=True`` (all whole-line comments are copied
+as usual). If you need inline comments in a configspec and do not need hashes
+in check values, create the configspec manually as a ``ConfigObj`` instance
+with ``list_values=False`` and omit ``_inspec=True``.
     
 If you *create* the configspec by passing in a ConfigObj instance (usual way is to pass in a filename or list of lines) then you should pass in ``_inspec=True`` to the constructor to allow hashes in values. This is the magic that switches off inline comment parsing.
 
